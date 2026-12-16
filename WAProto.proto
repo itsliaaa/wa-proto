@@ -1,7 +1,11 @@
 syntax = "proto3";
 package proto;
 
-/// WhatsApp Version: 2.3000.1059100485
+/// WhatsApp Version: 2.3000.1059288300
+
+message AAD {
+    optional uint64 timestamp = 1;
+}
 
 message ACP2Setting {
     optional bool enabled = 1;
@@ -1723,6 +1727,12 @@ message ClientPayload {
     
 }
 
+message CloudflareSignatureResponse {
+    optional bytes signature = 1;
+    optional uint32 keyId = 2;
+    optional bytes serializedMessage = 3;
+}
+
 message CoexStateSync {
     repeated CollectionMutations collectionMutations = 1;
     message CollectionMutations {
@@ -1747,12 +1757,6 @@ enum CollectionName {
     CRITICAL_BLOCK = 4;
     CRITICAL_UNBLOCK_LOW = 5;
 }
-message CombinedFingerprint {
-    optional uint32 version = 1;
-    optional FingerprintData localFingerprint = 2;
-    optional FingerprintData remoteFingerprint = 3;
-}
-
 message CommentMetadata {
     optional MessageKey commentParentKey = 1;
     optional uint32 replyCount = 2;
@@ -2442,6 +2446,7 @@ message DeviceCapabilities {
         optional bool effectiveMigrated = 1;
         optional int64 countdownEndsAt = 2;
         optional bool rolledBack = 3;
+        optional bool channelsFolder = 4;
     }
     
     message PhoneNumberSharing {
@@ -2710,6 +2715,10 @@ message EphemeralSetting {
     optional sfixed64 timestamp = 2;
 }
 
+message Epoch {
+    required uint64 inner = 1;
+}
+
 message Epoch0Output {
     required int32 epochAnonId = 2;
     required bytes epochRootKeyFingerprint = 6;
@@ -2791,15 +2800,6 @@ message Field {
     optional uint32 maxVersion = 2;
     optional bool isMessage = 4;
     map<uint32, Field> subfield = 5;
-}
-
-message FingerprintData {
-    optional bytes publicKey = 1;
-    optional bytes pnIdentifier = 2;
-    optional bytes lidIdentifier = 3;
-    optional bytes usernameIdentifier = 4;
-    optional HostedState hostedState = 5;
-    optional bytes hashedPublicKey = 6;
 }
 
 message ForwardEdgeInput {
@@ -3127,10 +3127,6 @@ message HistorySyncMsg {
     optional uint64 msgOrderId = 2;
 }
 
-enum HostedState {
-    E2EE = 0;
-    HOSTED = 1;
-}
 message HydratedTemplateButton {
     optional uint32 index = 4;
     oneof hydratedButton {
@@ -3339,40 +3335,6 @@ message MediaDigestsResponse {
 message MediaDomainInfo {
     optional MediaKeyDomain mediaKeyDomain = 1;
     optional bytes e2EeMediaKey = 2;
-}
-
-message MediaEntry {
-    optional bytes fileSha256 = 1;
-    optional bytes mediaKey = 2;
-    optional bytes fileEncSha256 = 3;
-    optional string directPath = 4;
-    optional int64 mediaKeyTimestamp = 5;
-    optional string serverMediaType = 6;
-    optional bytes uploadToken = 7;
-    optional bytes validatedTimestamp = 8;
-    optional bytes sidecar = 9;
-    optional string objectId = 10;
-    optional string fbid = 11;
-    optional DownloadableThumbnail downloadableThumbnail = 12;
-    optional string handle = 13;
-    optional string filename = 14;
-    optional ProgressiveJpegDetails progressiveJpegDetails = 15;
-    optional int64 size = 16;
-    optional int64 lastDownloadAttemptTimestamp = 17;
-    message DownloadableThumbnail {
-        optional bytes fileSha256 = 1;
-        optional bytes fileEncSha256 = 2;
-        optional string directPath = 3;
-        optional bytes mediaKey = 4;
-        optional int64 mediaKeyTimestamp = 5;
-        optional string objectId = 6;
-    }
-    
-    message ProgressiveJpegDetails {
-        repeated uint32 scanLengths = 1;
-        optional bytes sidecar = 2;
-    }
-    
 }
 
 enum MediaKeyDomain {
@@ -5608,6 +5570,16 @@ message MessageSecretMessage {
     optional bytes encPayload = 3;
 }
 
+message MetaBtProof {
+    optional bytes checkpoint = 1;
+    optional uint64 leafIndex = 2;
+    optional uint64 treeSize = 3;
+    repeated bytes auditPath = 4;
+    optional string namespace = 5;
+    optional bytes digest = 6;
+    optional bytes aad = 7;
+}
+
 message MetadataSnapshotRequest {
     optional bytes historySync = 1;
     optional string userJid = 2;
@@ -5884,6 +5856,7 @@ enum MutationProps {
     HATCH_CVM_SECRET_ACTION = 101;
     BUSINESS_FOLDER_CHAT_PREFERENCE_ACTION = 102;
     TEE_CLUSTER_ASSIGNMENT_ACTION = 103;
+    CHANNELS_FOLDER_CHAT_PREFERENCE_ACTION = 104;
     SHARE_OWN_PN = 10001;
     BUSINESS_BROADCAST_ACTION = 10002;
     AI_THREAD_DELETE_ACTION = 10003;
@@ -6473,6 +6446,13 @@ message RecordStructure {
     repeated SessionStructure previousSessions = 2;
 }
 
+message ReferenceValue {
+    oneof refVal {
+        CloudflareSignatureResponse cloudflareProof = 1;
+        MetaBtProof metaBtProof = 2;
+    }
+}
+
 message ReportingTokenInfo {
     optional bytes reportingTag = 1;
     optional uint64 reportingTagTimestamp = 2;
@@ -6513,15 +6493,6 @@ message RotateEpochSuccess {
     required BackwardEdge backwardEdge = 4;
     repeated RotateEpochMemberEdge memberEdges = 5;
     required bytes epochRootKeyFingerprint = 6;
-}
-
-message RoutingInfo {
-    repeated int32 regionId = 1;
-    repeated int32 clusterId = 2;
-    optional int32 taskId = 3;
-    optional bool debug = 4;
-    optional bool tcpBbr = 5;
-    optional bool tcpKeepalive = 6;
 }
 
 message ScheduledMessageMetadata {
@@ -6663,6 +6634,21 @@ message SignalMessage {
     optional uint32 counter = 2;
     optional uint32 previousCounter = 3;
     optional bytes ciphertext = 4;
+}
+
+message SignatureMessage {
+    required uint32 version = 1;
+    required string namespace = 2;
+    required uint64 timestamp = 3;
+    required Epoch epoch = 4;
+    required bytes digest = 5;
+}
+
+message SignatureResponse {
+    required SignatureMessage message = 1;
+    required bytes signature = 2;
+    optional uint32 keyId = 3;
+    optional bytes serializedMessage = 4;
 }
 
 message SignedPreKeyRecordStructure {
@@ -6965,6 +6951,7 @@ message SyncActionValue {
     optional HatchCVMSecretAction hatchCvmSecretAction = 101;
     optional BusinessFolderChatPreferenceAction businessFolderChatPreferenceAction = 102;
     optional TeeClusterAssignmentAction teeClusterAssignmentAction = 103;
+    optional ChannelsFolderChatPreferenceAction channelsFolderChatPreferenceAction = 104;
     message AgentAction {
         optional string name = 1;
         optional int32 deviceId = 2;
@@ -7100,6 +7087,15 @@ message SyncActionValue {
     
     message CallLogAction {
         optional CallLogRecord callLogRecord = 1;
+    }
+    
+    message ChannelsFolderChatPreferenceAction {
+        optional ChannelsFolderChatPreference preference = 1;
+        enum ChannelsFolderChatPreference {
+            CHANNELS_FOLDER_CHAT_PREFERENCE_UNKNOWN = 0;
+            CHANNELS_FOLDER_CHAT_PREFERENCE_FOLDER_ONLY = 1;
+            CHANNELS_FOLDER_CHAT_PREFERENCE_ALL_CHATS = 2;
+        }
     }
     
     message ChatAssignmentAction {
@@ -8046,6 +8042,7 @@ message TEEResponseMetadata {
     optional TEETelemetry telemetry = 7;
     optional bool isLastChunk = 8;
     optional TEEAdmissionRefusalReason admissionRefusalReason = 9;
+    optional AgentStateRootProvisioningResponse.Status agentStateRootStatus = 10;
 }
 
 enum TEEResponseStatus {
@@ -8144,6 +8141,7 @@ message TeeChatRequest {
     repeated TEEClientToolResponse clientToolResponses = 8;
     optional PersonalizationInfo personalizationInfo = 9;
     optional TEEPrefixCacheContext prefixCacheContext = 18;
+    optional bytes agentStateRootKey = 20;
 }
 
 message TeeChatResponse {
@@ -8222,6 +8220,12 @@ message ThreadID {
         VIEW_REPLIES = 1;
         AI_THREAD = 2;
     }
+}
+
+message TransparentArtifact {
+    optional string artifactType = 1;
+    optional bytes digest = 2;
+    repeated ReferenceValue refVal = 3;
 }
 
 message UnCountedAssociatedMessageList {
